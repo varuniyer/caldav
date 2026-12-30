@@ -13,6 +13,16 @@ else:
     from typing import Self
 
 
+def _picklable_parse_result(
+    scheme: str, netloc: str, path: str, params: str, query: str, fragment: str
+) -> ParseResult:
+    """This returns a ParseResult of these parts that Python 3.15 pickles. It refuses
+    one that is instantiated directly (https://github.com/python/cpython/issues/160761)."""
+    return urlparse("")._replace(
+        scheme=scheme, netloc=netloc, path=path, params=params, query=query, fragment=fragment
+    )
+
+
 def requote_path(path: str, safe: str = "/") -> str:
     """Normalise ``path`` without ever rewriting the spelling of an ``@``.
 
@@ -259,7 +269,7 @@ class URL:
         if not self.is_auth():
             return self
         return self._derive(
-            ParseResult(
+            _picklable_parse_result(
                 self.scheme,
                 "%s:%s" % (self.hostname, self.port or {"https": 443, "http": 80}[self.scheme]),
                 self.path.replace("//", "/"),
@@ -334,7 +344,7 @@ class URL:
                 sep = ""
             ret_path = "%s%s%s" % (self.path, sep, path.path)
         return self._derive(
-            ParseResult(
+            _picklable_parse_result(
                 self.scheme or path.scheme,
                 self.netloc or path.netloc,
                 ret_path,
